@@ -1,5 +1,5 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
-import { GenericContainer, Wait } from "testcontainers";
+import { POSTGRES_SETUP_TIMEOUT, startTestDatabase } from "./postgres";
 import type { StartedTestContainer } from "testcontainers";
 import { runMigrations } from "../../scripts/migrate";
 import { seedDemoTenant } from "../../scripts/seed";
@@ -27,23 +27,10 @@ describe("webhook -> job -> audit", () => {
     process.env.STORAGE_LOCAL_PATH = join(process.cwd(), "tmp", "storage-test");
     process.env.PDP_PROVIDER = "mock";
 
-    container = await new GenericContainer("postgres:15")
-      .withEnvironment({
-        POSTGRES_USER: "croco",
-        POSTGRES_PASSWORD: "croco",
-        POSTGRES_DB: "croco"
-      })
-      .withExposedPorts(5432)
-      .withWaitStrategy(Wait.forLogMessage("database system is ready to accept connections"))
-      .start();
-
-    const host = container.getHost();
-    const port = container.getMappedPort(5432);
-    process.env.DATABASE_URL = `postgresql://croco:croco@${host}:${port}/croco`;
-
+    container = await startTestDatabase();
     await runMigrations();
     tenantId = await seedDemoTenant();
-  });
+  }, POSTGRES_SETUP_TIMEOUT);
 
   afterAll(async () => {
     await closePool();

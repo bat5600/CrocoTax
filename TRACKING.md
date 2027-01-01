@@ -102,6 +102,13 @@ Use one entry per meaningful change. Keep entries short, factual, and actionable
   - Updated tests to use filesystem storage and mock PDP to avoid external dependencies.
   - Refreshed GHL fixture data with invoice number and issue date fields.
 
+### 2026-12-31
+
+- **What changed**: Both integration suites share the PostgreSQL 15 fixture in `tests/integration/postgres.ts`. It checks TCP readiness with `pg_isready` and gives container setup and migrations a separate timeout.
+- **Why**: The original 10-second hook expired on a cold Docker cache. The first ready log can come from the temporary socket-only database.
+- **Impact/Risk**: Test setup only. Production, migration files and assertion timeouts are unchanged. Revert the fixture and its two imports to roll back.
+- **Verification**: `npm test -- --maxWorkers=1 --minWorkers=1` against disposable PostgreSQL and `npm run typecheck`.
+
 ## Current Risks / Notes
 - `testcontainers` may require pulling `testcontainers/ryuk` once; with poor network, use `TESTCONTAINERS_RYUK_DISABLED=true`.
 - Docker daemon permissions vary by environment; ensure Docker Desktop WSL integration is enabled.
